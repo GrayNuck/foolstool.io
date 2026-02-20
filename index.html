@@ -1,111 +1,105 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html>
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FoolsTool - Ultimate Debugger</title>
-    <style>
-        body { background-color: #121212; color: #fff; font-family: sans-serif; padding: 20px; }
-        .control-panel { background: #333; padding: 15px; border-radius: 8px; margin-bottom: 20px; }
-        select, button { padding: 10px; margin: 5px 0; font-size: 16px; border-radius: 4px; border: none; }
-        button { background-color: #4CAF50; color: white; cursor: pointer; }
-        button:hover { background-color: #45a049; }
-        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 15px; }
-        .card { background: #222; border-radius: 8px; overflow: hidden; border: 1px solid #444; }
-        .card img { width: 100%; aspect-ratio: 16/9; object-fit: cover; }
-        .card-content { padding: 10px; }
-        .card h4 { margin: 0; font-size: 14px; line-height: 1.4; }
-        #status { font-weight: bold; margin-bottom: 10px; color: #aaa; }
-    </style>
+<meta charset="UTF-8">
+<title>Discord送信</title>
+<style>
+body {
+  margin: 0;
+  font-family: Arial;
+  background: linear-gradient(135deg, #1e1e2f, #2a2a40);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+.container {
+  background: #2f3136;
+  padding: 30px;
+  border-radius: 12px;
+  width: 420px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+}
+input {
+  width: 100%;
+  padding: 12px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  border: none;
+}
+button {
+  width: 100%;
+  padding: 12px;
+  border-radius: 8px;
+  border: none;
+  background: #5865F2;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+button:hover {
+  background: #4752c4;
+}
+#status { margin-top: 10px; font-weight: bold; }
+.success { color: #00ffae; }
+.error { color: #ff4c4c; }
+</style>
 </head>
 <body>
 
-    <h1>FoolsTool: Ultimate Debugger</h1>
-    
-    <div class="control-panel">
-        <label>1. サーバーを選ぶ:</label><br>
-        <select id="server-select">
-            <option value="https://yewtu.be">yewtu.be (ド定番・安定)</option>
-            <option value="https://inv.tux.pizza">inv.tux.pizza (高速)</option>
-            <option value="https://vid.puffyan.us">vid.puffyan.us (予備)</option>
-            <option value="https://invidious.drgns.space">drgns.space (予備2)</option>
-        </select>
-        <br><br>
-        
-        <label>2. 魔法(プロキシ)を選ぶ:</label><br>
-        <select id="proxy-select">
-            <option value="https://corsproxy.io/?">CorsProxy (最強・推奨)</option>
-            <option value="https://api.allorigins.win/raw?url=">AllOrigins (予備)</option>
-            <option value="">なし (直結・運試し)</option>
-        </select>
-        <br><br>
+<div class="container">
+  <h3 style="color:white;">Discord送信</h3>
 
-        <button onclick="startLoad()">接続テスト開始</button>
-    </div>
+  <input id="channelId" placeholder="チャンネルID">
+  <input id="msg" placeholder="メッセージ">
 
-    <div id="status">設定を選んで「接続テスト開始」を押してください</div>
-    <div id="video-list" class="grid"></div>
+  <button onclick="send()">送信</button>
 
-    <script>
-        async function startLoad() {
-            const server = document.getElementById("server-select").value;
-            const proxy = document.getElementById("proxy-select").value;
-            const status = document.getElementById("status");
-            const list = document.getElementById("video-list");
+  <div id="status"></div>
+</div>
 
-            // 画面リセット
-            list.innerHTML = "";
-            status.innerHTML = "🔄 通信中...";
-            status.style.color = "yellow";
+<script>
+async function send() {
 
-            try {
-                // URLを組み立てる
-                // プロキシがある場合はエンコード(URL文字変換)が必要
-                let finalUrl = "";
-                if (proxy) {
-                    finalUrl = proxy + encodeURIComponent(server + "/api/v1/popular");
-                } else {
-                    finalUrl = server + "/api/v1/popular";
-                }
+  const channelId =
+    document.getElementById("channelId").value.trim();
+  const message =
+    document.getElementById("msg").value.trim();
+  const status = document.getElementById("status");
 
-                console.log("Target URL:", finalUrl);
+  if (!channelId || !message) {
+    status.className = "error";
+    status.textContent = "入力不足";
+    return;
+  }
 
-                const response = await fetch(finalUrl);
-                
-                if (!response.ok) {
-                    throw new Error(`サーバー拒否 (${response.status})`);
-                }
+  status.textContent = "送信中...";
+  status.className = "";
 
-                const data = await response.json();
+  try {
+    const res = await fetch(
+      "https://f606.2010kaliphone.workers.dev/",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          content: message,
+          channelId: channelId
+        })
+      }
+    );
 
-                // 成功！
-                status.innerHTML = `✅ 成功！ (Server: ${new URL(server).hostname})`;
-                status.style.color = "#4CAF50";
+    if (!res.ok) throw new Error();
 
-                data.slice(0, 10).forEach(video => {
-                    // 画像のURLもプロキシを通さないと表示されないことがあるので調整
-                    let imgUrl = video.videoThumbnails[0].url;
-                    // 画像URLが / で始まる相対パスの場合の対策
-                    if (!imgUrl.startsWith("http")) {
-                        imgUrl = server + imgUrl;
-                    }
+    status.className = "success";
+    status.textContent = "送信成功";
 
-                    list.innerHTML += `
-                        <div class="card">
-                            <img src="${imgUrl}" loading="lazy">
-                            <div class="card-content">
-                                <h4>${video.title}</h4>
-                            </div>
-                        </div>
-                    `;
-                });
+  } catch {
+    status.className = "error";
+    status.textContent = "送信エラー";
+  }
+}
+</script>
 
-            } catch (error) {
-                console.error(error);
-                status.innerHTML = `❌ 失敗: ${error.message}<br>別の組み合わせを試してください`;
-                status.style.color = "#ff5555";
-            }
-        }
-    </script>
 </body>
 </html>
